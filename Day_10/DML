@@ -1,0 +1,9 @@
+
+create table Account (actid int primary key,
+name varchar(20), email varchar(20), pwd varchar(20),
+balance double);
+
+
+insert into Account values(101,'Pratik','Pratik@gmail.com', 50000);
+insert into Account values(102,'Pulkit','pulkit@gmail.com', 70000);
+insert into Account values(103,'RJ',   'rj@gmail.com', 80000);
