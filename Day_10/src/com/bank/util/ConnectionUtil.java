@@ -2,26 +2,18 @@ package com.bank.util;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.SQLException;
 
-public class ConnectionUtil {
+public final class ConnectionUtil {
+    private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/bankdb";
 
-	public static Connection getConnection() {
+    private ConnectionUtil() {
+    }
 
-		Connection con = null;
-
-		try {
-
-			Class.forName("com.mysql.cj.jdbc.Driver");
-
-			con = DriverManager.getConnection(
-					"jdbc:mysql://localhost:3306/bankdb",
-					"root",
-					"password");
-
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
-
-		return con;
-	}
+    public static Connection getConnection() throws SQLException {
+        String url = System.getenv().getOrDefault("DB_URL", DEFAULT_URL);
+        String user = System.getenv().getOrDefault("DB_USER", "root");
+        String password = System.getenv().getOrDefault("DB_PASSWORD", "");
+        return DriverManager.getConnection(url, user, password);
+    }
 }

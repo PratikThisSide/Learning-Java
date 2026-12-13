@@ -1,139 +1,107 @@
 package com.bank.dao;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.bank.pojo.Account;
+import com.bank.util.AccountRules;
 import com.bank.util.ConnectionUtil;
 
 public class AccountDAO {
+    public void insert(Account account) {
+        AccountRules.requireAccountNumber(account.getAccNo());
+        AccountRules.requireName(account.getName());
+        AccountRules.requireBalance(account.getBalance());
+        String sql = "INSERT INTO account (acc_no, name, balance) VALUES (?, ?, ?)";
+        try (Connection connection = ConnectionUtil.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, account.getAccNo());
+            statement.setString(2, account.getName().trim());
+            statement.setDouble(3, account.getBalance());
+            if (statement.executeUpdate() == 1) {
+                System.out.println("Account created");
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Unable to create account", ex);
+        }
+    }
 
-	public void insert(Account a) {
+    public Account view(int accountNumber) {
+        AccountRules.requireAccountNumber(accountNumber);
+        String sql = "SELECT acc_no, name, balance FROM account WHERE acc_no = ?";
+        try (Connection connection = ConnectionUtil.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, accountNumber);
+            try (ResultSet results = statement.executeQuery()) {
+                if (!results.next()) {
+                    System.out.println("Account not found");
+                    return null;
+                }
+                Account account = readAccount(results);
+                printAccount(account);
+                return account;
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Unable to read account", ex);
+        }
+    }
 
-		try {
+    public List<Account> viewAll() {
+        String sql = "SELECT acc_no, name, balance FROM account ORDER BY acc_no";
+        List<Account> accounts = new ArrayList<>();
+        try (Connection connection = ConnectionUtil.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql);
+                ResultSet results = statement.executeQuery()) {
+            while (results.next()) {
+                Account account = readAccount(results);
+                accounts.add(account);
+                printAccount(account);
+            }
+            return accounts;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Unable to list accounts", ex);
+        }
+    }
 
-			Connection con =
-					ConnectionUtil.getConnection();
+    public boolean update(int accountNumber, double balance) {
+        AccountRules.requireAccountNumber(accountNumber);
+        AccountRules.requireBalance(balance);
+        String sql = "UPDATE account SET balance = ? WHERE acc_no = ?";
+        try (Connection connection = ConnectionUtil.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setDouble(1, balance);
+            statement.setInt(2, accountNumber);
+            boolean updated = statement.executeUpdate() == 1;
+            System.out.println(updated ? "Account updated" : "Account not found");
+            return updated;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Unable to update account", ex);
+        }
+    }
 
-			PreparedStatement pstmt =
-					con.prepareStatement(
-					"insert into account values(?,?,?)");
+    public boolean delete(int accountNumber) {
+        AccountRules.requireAccountNumber(accountNumber);
+        String sql = "DELETE FROM account WHERE acc_no = ?";
+        try (Connection connection = ConnectionUtil.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, accountNumber);
+            boolean deleted = statement.executeUpdate() == 1;
+            System.out.println(deleted ? "Account deleted" : "Account not found");
+            return deleted;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Unable to delete account", ex);
+        }
+    }
 
-			pstmt.setInt(1, a.getAccNo());
-			pstmt.setString(2, a.getName());
-			pstmt.setDouble(3, a.getBalance());
+    private Account readAccount(ResultSet result) throws SQLException {
+        return new Account(result.getInt("acc_no"), result.getString("name"), result.getDouble("balance"));
+    }
 
-			pstmt.executeUpdate();
-
-			System.out.println("Account Created");
-
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
-	}
-
-	public void view(int accNo) {
-
-		try {
-
-			Connection con =
-					ConnectionUtil.getConnection();
-
-			PreparedStatement pstmt =
-					con.prepareStatement(
-					"select * from account where acc_no=?");
-
-			pstmt.setInt(1, accNo);
-
-			ResultSet rs =
-					pstmt.executeQuery();
-
-			while (rs.next()) {
-
-				System.out.println(
-						rs.getInt("acc_no"));
-
-				System.out.println(
-						rs.getString("name"));
-
-				System.out.println(
-						rs.getDouble("balance"));
-			}
-
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
-	}
-
-	public void viewAll() {
-
-		try {
-
-			Connection con =
-					ConnectionUtil.getConnection();
-
-			Statement stmt =
-					con.createStatement();
-
-			ResultSet rs =
-					stmt.executeQuery(
-					"select * from account");
-
-			while (rs.next()) {
-
-				System.out.println(
-						rs.getInt(1) + " "
-						+ rs.getString(2) + " "
-						+ rs.getDouble(3));
-			}
-
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
-	}
-
-	public void update(int accNo,
-			double balance) {
-
-		try {
-
-			Connection con =
-					ConnectionUtil.getConnection();
-
-			PreparedStatement pstmt =
-					con.prepareStatement(
-					"update account set balance=? where acc_no=?");
-
-			pstmt.setDouble(1, balance);
-			pstmt.setInt(2, accNo);
-
-			pstmt.executeUpdate();
-
-			System.out.println("Updated");
-
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
-	}
-
-	public void delete(int accNo) {
-
-		try {
-
-			Connection con =
-					ConnectionUtil.getConnection();
-
-			PreparedStatement pstmt =
-					con.prepareStatement(
-					"delete from account where acc_no=?");
-
-			pstmt.setInt(1, accNo);
-
-			pstmt.executeUpdate();
-
-			System.out.println("Deleted");
-
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
-	}
-}	
+    private void printAccount(Account account) {
+        System.out.printf("%d %s %.2f%n", account.getAccNo(), account.getName(), account.getBalance());
+    }
+}
