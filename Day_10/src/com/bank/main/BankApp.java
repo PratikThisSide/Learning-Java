@@ -1,10 +1,12 @@
 package com.bank.main;
 
+import java.math.BigDecimal;
 import java.util.Scanner;
 import java.util.NoSuchElementException;
 
 import com.bank.dao.AccountDAO;
 import com.bank.pojo.Account;
+import com.bank.util.AccountRules;
 
 public class BankApp {
     public static void main(String[] args) {
@@ -33,7 +35,7 @@ public class BankApp {
                         scanner.nextLine();
                         System.out.print("Name: ");
                         String name = scanner.nextLine();
-                        double balance = readDouble(scanner, "Balance: ");
+                        BigDecimal balance = readBalance(scanner, "Balance: ");
                         dao.insert(new Account(accountNumber, name, balance));
                         break;
                     case 2:
@@ -44,7 +46,7 @@ public class BankApp {
                         break;
                     case 4:
                         int updateNumber = readInt(scanner, "Account No: ");
-                        double newBalance = readDouble(scanner, "New Balance: ");
+                        BigDecimal newBalance = readBalance(scanner, "New Balance: ");
                         dao.update(updateNumber, newBalance);
                         break;
                     case 5:
@@ -78,13 +80,16 @@ public class BankApp {
         }
     }
 
-    private static double readDouble(Scanner scanner, String prompt) {
+    private static BigDecimal readBalance(Scanner scanner, String prompt) {
         while (true) {
             System.out.print(prompt);
             if (!scanner.hasNext()) throw new NoSuchElementException("Input ended");
-            if (scanner.hasNextDouble()) return scanner.nextDouble();
-            System.out.println("Enter a numeric amount");
-            scanner.next();
+            String value = scanner.next();
+            try {
+                return AccountRules.requireBalance(value);
+            } catch (IllegalArgumentException ex) {
+                System.out.println("Enter a non-negative amount with at most two decimal places");
+            }
         }
     }
 }

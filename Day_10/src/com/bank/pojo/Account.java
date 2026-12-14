@@ -1,15 +1,17 @@
 package com.bank.pojo;
 
+import java.math.BigDecimal;
+
 public class Account {
 
 	private int accNo;
 	private String name;
-	private double balance;
+	private BigDecimal balance;
 
 	public Account() {
 	}
 
-	public Account(int accNo, String name, double balance) {
+	public Account(int accNo, String name, BigDecimal balance) {
 
 		this.accNo = accNo;
 		this.name = name;
@@ -32,11 +34,11 @@ public class Account {
 		this.name = name;
 	}
 
-	public double getBalance() {
+	public BigDecimal getBalance() {
 		return balance;
 	}
 
-	public void setBalance(double balance) {
+	public void setBalance(BigDecimal balance) {
 		this.balance = balance;
 	}
 }

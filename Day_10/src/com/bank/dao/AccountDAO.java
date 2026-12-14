@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,13 +16,13 @@ public class AccountDAO {
     public void insert(Account account) {
         AccountRules.requireAccountNumber(account.getAccNo());
         AccountRules.requireName(account.getName());
-        AccountRules.requireBalance(account.getBalance());
+        BigDecimal balance = AccountRules.requireBalance(account.getBalance());
         String sql = "INSERT INTO account (acc_no, name, balance) VALUES (?, ?, ?)";
         try (Connection connection = ConnectionUtil.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, account.getAccNo());
             statement.setString(2, account.getName().trim());
-            statement.setDouble(3, account.getBalance());
+            statement.setBigDecimal(3, balance);
             if (statement.executeUpdate() == 1) {
                 System.out.println("Account created");
             }
@@ -67,13 +68,13 @@ public class AccountDAO {
         }
     }
 
-    public boolean update(int accountNumber, double balance) {
+    public boolean update(int accountNumber, BigDecimal balance) {
         AccountRules.requireAccountNumber(accountNumber);
-        AccountRules.requireBalance(balance);
+        BigDecimal validatedBalance = AccountRules.requireBalance(balance);
         String sql = "UPDATE account SET balance = ? WHERE acc_no = ?";
         try (Connection connection = ConnectionUtil.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setDouble(1, balance);
+            statement.setBigDecimal(1, validatedBalance);
             statement.setInt(2, accountNumber);
             boolean updated = statement.executeUpdate() == 1;
             System.out.println(updated ? "Account updated" : "Account not found");
@@ -98,10 +99,10 @@ public class AccountDAO {
     }
 
     private Account readAccount(ResultSet result) throws SQLException {
-        return new Account(result.getInt("acc_no"), result.getString("name"), result.getDouble("balance"));
+        return new Account(result.getInt("acc_no"), result.getString("name"), result.getBigDecimal("balance"));
     }
 
     private void printAccount(Account account) {
-        System.out.printf("%d %s %.2f%n", account.getAccNo(), account.getName(), account.getBalance());
+        System.out.printf("%d %s %s%n", account.getAccNo(), account.getName(), account.getBalance().toPlainString());
     }
 }
