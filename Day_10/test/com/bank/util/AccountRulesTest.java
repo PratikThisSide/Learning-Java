@@ -1,5 +1,7 @@
 package com.bank.util;
 
+import java.math.BigDecimal;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -21,12 +23,14 @@ class AccountRulesTest {
     }
 
     @Test
-    void rejectsNegativeAndNonFiniteBalances() {
-        assertEquals(0, AccountRules.requireBalance(0));
-        assertEquals(250.5, AccountRules.requireBalance(250.5));
-        assertThrows(IllegalArgumentException.class, () -> AccountRules.requireBalance(-1));
-        assertThrows(IllegalArgumentException.class, () -> AccountRules.requireBalance(Double.NaN));
-        assertThrows(IllegalArgumentException.class, () -> AccountRules.requireBalance(Double.POSITIVE_INFINITY));
+    void parsesExactAmountsAndRejectsInvalidOrUnpersistableBalances() {
+        assertEquals(new BigDecimal("0.00"), AccountRules.requireBalance("0"));
+        assertEquals(new BigDecimal("250.50"), AccountRules.requireBalance("250.50"));
+        assertEquals(new BigDecimal("0.10"), AccountRules.requireBalance("0.10"));
+        assertThrows(IllegalArgumentException.class, () -> AccountRules.requireBalance("-1.00"));
+        assertThrows(IllegalArgumentException.class, () -> AccountRules.requireBalance("1.001"));
+        assertThrows(IllegalArgumentException.class, () -> AccountRules.requireBalance("10000000000000.00"));
+        assertThrows(IllegalArgumentException.class, () -> AccountRules.requireBalance("not-money"));
     }
 
     private String repeat(char value, int count) {
